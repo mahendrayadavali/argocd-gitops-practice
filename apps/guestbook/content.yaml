@@ -1,0 +1,107 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: guestbook-content
+data:
+  index.html: |
+    <!doctype html>
+    <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Guestbook · Argo CD GitOps demo</title>
+      <style>
+        body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; line-height: 1.5; color: #1f2937; }
+        h1 { margin-bottom: 4px; }
+        .card { border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px 20px; margin: 16px 0; }
+        code { background: #f3f4f6; padding: 2px 6px; border-radius: 4px; }
+        a { color: #2563eb; }
+      </style>
+    </head>
+    <body>
+      <h1>Guestbook</h1>
+      <p>This page is served by nginx and deployed by <strong>Argo CD</strong> from Git.</p>
+
+      <div class="card">
+        <h3>How this app got here</h3>
+        <ol>
+          <li>The manifests live in Git: <code>apps/guestbook/</code> (Deployment, Service, and this page as a ConfigMap).</li>
+          <li>An Argo CD <code>Application</code> named <code>guestbook</code> watches the <code>main</code> branch.</li>
+          <li>When the commit changes, Argo CD applies it to the <code>guestbook</code> namespace in the cluster.</li>
+          <li>Auto-sync, prune and self-heal are on, so the cluster always matches Git.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h3>Argo CD at a glance</h3>
+        <ul>
+          <li><strong>Sync status:</strong> <code>Synced</code> means the cluster matches Git. <code>OutOfSync</code> means it doesn't.</li>
+          <li><strong>Health:</strong> <code>Healthy</code>, <code>Progressing</code> (rollout in progress) or <code>Degraded</code> (something is failing).</li>
+          <li><strong>Self-heal:</strong> manual changes in the cluster are reverted to the Git version.</li>
+          <li><strong>Prune:</strong> resources removed from Git are deleted from the cluster.</li>
+        </ul>
+      </div>
+
+      <p><a href="argocd-docs.html">Read the Argo CD notes for this demo &rarr;</a></p>
+    </body>
+    </html>
+  argocd-docs.html: |
+    <!doctype html>
+    <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Argo CD notes · Guestbook</title>
+      <style>
+        body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px; line-height: 1.55; color: #1f2937; }
+        h2 { margin-top: 32px; }
+        code, pre { background: #f3f4f6; border-radius: 4px; }
+        code { padding: 2px 6px; }
+        pre { padding: 12px 14px; overflow-x: auto; }
+        a { color: #2563eb; }
+      </style>
+    </head>
+    <body>
+      <p><a href="/">&larr; Back to the guestbook</a></p>
+      <h1>Argo CD notes</h1>
+      <p>Argo CD is a declarative GitOps continuous delivery tool for Kubernetes. Git holds the desired state, and Argo CD keeps the cluster in sync with it.</p>
+
+      <h2>Core concepts</h2>
+      <ul>
+        <li><strong>Application:</strong> a custom resource that links a Git path (source) to a cluster and namespace (destination). This repo has one: <code>argocd/guestbook-application.yaml</code>.</li>
+        <li><strong>Repository:</strong> the Git repo Argo CD reads. This private repo is connected with a GitHub credential stored in Argo CD.</li>
+        <li><strong>Project:</strong> groups applications and limits what they can deploy. This app uses <code>default</code>.</li>
+        <li><strong>Sync:</strong> applying Git's desired state to the cluster. It can be manual or automated.</li>
+      </ul>
+
+      <h2>Sync policy used here</h2>
+      <pre>syncPolicy:
+        automated:
+          prune: true      # delete resources that were removed from Git
+          selfHeal: true   # revert manual changes made in the cluster
+        syncOptions:
+          - CreateNamespace=true</pre>
+      <p>Without <code>prune</code>, Argo CD leaves resources alone when they're removed from Git. Without <code>selfHeal</code>, it only syncs when Git changes, so manual edits in the cluster would stay.</p>
+
+      <h2>Status meanings</h2>
+      <ul>
+        <li><strong>Synced / OutOfSync:</strong> does the live state match Git?</li>
+        <li><strong>Healthy:</strong> the resources are working as expected.</li>
+        <li><strong>Progressing:</strong> a rollout is still in progress.</li>
+        <li><strong>Degraded:</strong> at least one resource is failing.</li>
+      </ul>
+
+      <h2>Useful commands</h2>
+      <pre>argocd app list
+        argocd app get guestbook
+        argocd app sync guestbook
+        kubectl -n argocd port-forward svc/argocd-server 8080:443   # UI at https://localhost:8080</pre>
+
+      <h2>Official documentation</h2>
+      <ul>
+        <li><a href="https://argo-cd.readthedocs.io/en/stable/">Argo CD documentation</a></li>
+        <li><a href="https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/">Automated sync policy</a></li>
+        <li><a href="https://argo-cd.readthedocs.io/en/stable/core_concepts/">Core concepts</a></li>
+      </ul>
+    </body>
+    </html>
