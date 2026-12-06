@@ -17,7 +17,8 @@ jobs:
           sudo mv /tmp/kubeconform /usr/local/bin/
 
       - name: Validate Kubernetes manifests
-        run: kubeconform -strict -summary apps/ argocd/
+        # -ignore-missing-schemas: skip CRDs with no published schema (e.g. Argo CD Application)
+        run: kubeconform -strict -ignore-missing-schemas -summary apps/ argocd/
 
       - name: Check YAML parses
         run: |
